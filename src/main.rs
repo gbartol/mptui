@@ -1,5 +1,6 @@
 use std::{env, process};
 
+mod player;
 mod app;
 use crate::app::App;
 

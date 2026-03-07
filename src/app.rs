@@ -6,6 +6,10 @@ use ratatui::{
 };
 
 use lofty::{file::AudioFile, probe::Probe};
+use rodio::Player;
+
+use crate::player;
+
 
 /// The main application which holds the state and logic of the application.
 #[derive(Debug, Default)]
@@ -15,13 +19,14 @@ pub struct Song {
     duration_sec: u64,
 }
 
-#[derive(Debug, Default)]
+// #[derive(Debug, Default)]
 pub struct App {
     songs_dir: String,
     songs: Vec<Song>,
     playing_song: Song,
     playing_duration_sec: usize,
     list_state: ListState,
+    player: player::Audio,
     running: bool,
 }
 
@@ -40,12 +45,15 @@ impl App {
             list_state.select(Some(0));
         }
 
+        let mut player = player::init();
+
         Ok(Self {
             songs_dir,
             songs,
             playing_song: Song::default(),
             playing_duration_sec: 0,
             list_state,
+            player,
             running: true,
         })
     }
@@ -146,6 +154,7 @@ impl App {
             // Add other key handlers here.
             (_, KeyCode::Char('j') | KeyCode::Down) => self.list_state.scroll_down_by(1),
             (_, KeyCode::Char('k') | KeyCode::Up) => self.list_state.scroll_up_by(1),
+            (_, KeyCode::Enter) => self.play().expect("not able to play song."),
             _ => {}
         }
     }
@@ -161,6 +170,17 @@ impl App {
 
     fn refresh(&mut self) -> Result<(), Box<dyn Error>>{
         let songs = get_songs(Path::new(&self.songs_dir))?;
+
+        Ok(())
+    }
+
+    fn play(&mut self) -> Result<(), Box<dyn Error>> {
+        let selected_index = self.list_state.selected()
+            .ok_or("not able to get selected index")?;
+        let selected = self.songs.get(selected_index)
+            .ok_or("not able to get selected")?;
+
+        player::play(&mut self.player, &selected.path)?;
 
         Ok(())
     }
